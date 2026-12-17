@@ -26,11 +26,5 @@
         "psr-4" : {
             "SonarSoftware\\FreeRadius\\" : "src"
         }
-    },
-    "repositories": [
-        {
-            "type": "vcs",
-            "url": "https://github.com/SonarSoftware/freeradius_genie"
-        }
-    ]
+    }
 }
