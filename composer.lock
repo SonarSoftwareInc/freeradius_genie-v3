@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "02d99a2d30173456ec23b2a918fbfc78",
+    "content-hash": "7d022c4a609a2a0c24c99c8fba38d0f7",
     "packages": [
         {
             "name": "league/climate",
@@ -344,7 +344,7 @@
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {
-        "php": "^8.3"
+        "php": "^8.1"
     },
     "platform-dev": [],
     "plugin-api-version": "2.6.0"
