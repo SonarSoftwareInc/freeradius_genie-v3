@@ -2,6 +2,11 @@
 
 namespace League\CLImate\TerminalObject\Dynamic;
 
+use League\CLImate\Exceptions\UnexpectedValueException;
+
+use function is_string;
+use function strlen;
+
 class Progress extends DynamicTerminalObject
 {
     /**
@@ -24,6 +29,13 @@ class Progress extends DynamicTerminalObject
      * @var string $current_percentage
      */
     protected $current_percentage = '';
+
+    /**
+     * The number of decimal points to display
+     *
+     * @var integer $precision
+     */
+    protected $precision = 0;
 
     /**
      * The string length of the bar when at 100%
@@ -54,6 +66,13 @@ class Progress extends DynamicTerminalObject
     protected $force_redraw = false;
 
     /**
+     * If this progress bar ever displayed a label.
+     *
+     * @var boolean $has_label_line
+     */
+    protected $has_label_line = false;
+
+    /**
      * If they pass in a total, set the total
      *
      * @param integer $total
@@ -80,21 +99,37 @@ class Progress extends DynamicTerminalObject
     }
 
     /**
+     * Set the completed percentage precision
+     *
+     * @param integer $precision The number of decimal places to display
+     *
+     * @return Progress
+     */
+    public function precision($precision)
+    {
+        $this->precision = $precision;
+
+        return $this;
+    }
+
+    /**
      * Determines the current percentage we are at and re-writes the progress bar
      *
      * @param integer $current
      * @param mixed   $label
-     * @throws \Exception
+     *
+     * @return void
+     * @throws UnexpectedValueException
      */
     public function current($current, $label = null)
     {
         if ($this->total == 0) {
             // Avoid dividing by 0
-            throw new \Exception('The progress total must be greater than zero.');
+            throw new UnexpectedValueException('The progress total must be greater than zero.');
         }
 
         if ($current > $this->total) {
-            throw new \Exception('The current is greater than the total.');
+            throw new UnexpectedValueException('The current is greater than the total.');
         }
 
         $this->drawProgressBar($current, $label);
@@ -126,6 +161,37 @@ class Progress extends DynamicTerminalObject
 
         return $this;
     }
+
+
+    /**
+     * Update a progress bar using an iterable.
+     *
+     * @param iterable $items Array or any other iterable object
+     * @param callable $callback A handler to run on each item
+     */
+    public function each($items, ?callable $callback = null)
+    {
+        if ($items instanceof \Traversable) {
+            $items = iterator_to_array($items);
+        }
+
+        $total = count($items);
+        if (!$total) {
+            return;
+        }
+        $this->total($total);
+
+        foreach ($items as $key => $item) {
+            if ($callback) {
+                $label = $callback($item, $key);
+            } else {
+                $label = null;
+            }
+
+            $this->advance(1, $label);
+        }
+    }
+
 
     /**
      * Draw the progress bar, if necessary
@@ -162,13 +228,18 @@ class Progress extends DynamicTerminalObject
             $this->first_line = false;
         }
 
-        // Move the cursor up one line and clear it to the end
-        $line_count    = (strlen($label) > 0) ? 2 : 1;
+        // Move the cursor up and clear it to the end
+        $line_count = $this->has_label_line ? 2 : 1;
 
         $progress_bar  = $this->util->cursor->up($line_count);
         $progress_bar .= $this->util->cursor->startOfCurrentLine();
         $progress_bar .= $this->util->cursor->deleteCurrentLine();
         $progress_bar .= $this->getProgressBarStr($current, $label);
+
+        // If this line has a label then set that this progress bar has a label line
+        if (is_string($label) && strlen($label) > 0) {
+            $this->has_label_line = true;
+        }
 
         return $progress_bar;
     }
@@ -192,6 +263,10 @@ class Progress extends DynamicTerminalObject
 
         if ($label) {
             $label = $this->labelFormatted($label);
+        // If this line doesn't have a label, but we've had one before,
+        // then ensure the label line is cleared
+        } elseif ($this->has_label_line) {
+            $label = $this->labelFormatted('');
         }
 
         return trim("{$bar} {$number}{$label}");
@@ -230,12 +305,14 @@ class Progress extends DynamicTerminalObject
     /**
      * Format the percentage so it looks pretty
      *
-     * @param integer $percentage
+     * @param integer $percentage The percentage (0-1) to format
+     *
      * @return float
      */
     protected function percentageFormatted($percentage)
     {
-        return round($percentage * 100) . '%';
+        $factor = pow(10, $this->precision);
+        return round($percentage * 100 * $factor) / $factor . '%';
     }
 
     /**
@@ -260,5 +337,25 @@ class Progress extends DynamicTerminalObject
     protected function shouldRedraw($percentage, $label)
     {
         return ($this->force_redraw || $percentage != $this->current_percentage || $label != $this->label);
+    }
+
+    /**
+     * Gets de current progress value.
+     *
+     * @return integer The current progress value.
+     */
+    public function getCurrent()
+    {
+        return $this->current;
+    }
+
+    /**
+     * Gets the total value for the progress.
+     *
+     * @return integer The total progress value.
+     */
+    public function getTotal()
+    {
+        return $this->total;
     }
 }
