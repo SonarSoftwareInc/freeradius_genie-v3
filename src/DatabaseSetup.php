@@ -161,12 +161,12 @@ class DatabaseSetup
         $characters = 'abcdefghijklmnopqrstuvwxyz0123456789';
         $username = '';
         for ($i = 0; $i < 16; $i++) {
-            $username .= $characters[rand(0, strlen($characters) - 1)];
+            $username .= $characters[random_int(0, strlen($characters) - 1)];
         }
 
         $password = '';
         for ($i = 0; $i < 16; $i++) {
-            $password .= $characters[rand(0, strlen($characters) - 1)];
+            $password .= $characters[random_int(0, strlen($characters) - 1)];
         }
 
         $stc = $this->dbh->prepare("CREATE USER ?@? IDENTIFIED BY ?");

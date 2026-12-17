@@ -61,7 +61,7 @@ class NasManagement
         $characters = 'abcdefghijklmnopqrstuvwxyz0123456789';
         $secret = '';
         for ($i = 0; $i < 16; $i++) {
-            $secret .= $characters[rand(0, strlen($characters) - 1)];
+            $secret .= $characters[random_int(0, strlen($characters) - 1)];
         }
 
         $sth = $this->dbh->prepare("INSERT INTO nas (nasname, shortname, type, secret, description) VALUES(?,?,?,?,?)");
