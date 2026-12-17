@@ -1,2 +1,2 @@
 $INCLUDE     /usr/share/freeradius/dictionary
-$INCLUDE	/etc/freeradius/dictionary.mimosa
+$INCLUDE	/etc/freeradius/3.0/dictionary.mimosa
