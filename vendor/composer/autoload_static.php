@@ -4,13 +4,22 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInitf1352f2cf6649e5122b3200d19030cce
+class ComposerStaticInit9392bc0e3000a6156fdf13b903f25d84
 {
+    public static $files = array (
+        '320cde22f66dd4f5d3fd621d3e88b98f' => __DIR__ . '/..' . '/symfony/polyfill-ctype/bootstrap.php',
+    );
+
     public static $prefixLengthsPsr4 = array (
         'S' => 
         array (
+            'Symfony\\Polyfill\\Ctype\\' => 23,
             'SonarSoftware\\FreeRadius\\' => 25,
             'Seld\\CliPrompt\\' => 15,
+        ),
+        'P' => 
+        array (
+            'Psr\\Log\\' => 8,
         ),
         'L' => 
         array (
@@ -23,6 +32,10 @@ class ComposerStaticInitf1352f2cf6649e5122b3200d19030cce
     );
 
     public static $prefixDirsPsr4 = array (
+        'Symfony\\Polyfill\\Ctype\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/symfony/polyfill-ctype',
+        ),
         'SonarSoftware\\FreeRadius\\' => 
         array (
             0 => __DIR__ . '/../..' . '/src',
@@ -30,6 +43,10 @@ class ComposerStaticInitf1352f2cf6649e5122b3200d19030cce
         'Seld\\CliPrompt\\' => 
         array (
             0 => __DIR__ . '/..' . '/seld/cli-prompt/src',
+        ),
+        'Psr\\Log\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/psr/log/src',
         ),
         'League\\CLImate\\' => 
         array (
@@ -41,11 +58,16 @@ class ComposerStaticInitf1352f2cf6649e5122b3200d19030cce
         ),
     );
 
+    public static $classMap = array (
+        'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',
+    );
+
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInitf1352f2cf6649e5122b3200d19030cce::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInitf1352f2cf6649e5122b3200d19030cce::$prefixDirsPsr4;
+            $loader->prefixLengthsPsr4 = ComposerStaticInit9392bc0e3000a6156fdf13b903f25d84::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInit9392bc0e3000a6156fdf13b903f25d84::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInit9392bc0e3000a6156fdf13b903f25d84::$classMap;
 
         }, null, ClassLoader::class);
     }

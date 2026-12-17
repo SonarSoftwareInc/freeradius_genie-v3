@@ -3,6 +3,7 @@
 namespace League\CLImate\Argument;
 
 use League\CLImate\CLImate;
+use League\CLImate\Exceptions\InvalidArgumentException;
 
 class Manager
 {
@@ -51,9 +52,11 @@ class Manager
     /**
      * Add an argument.
      *
-     * @throws \Exception if $argument isn't an array or Argument object.
      * @param Argument|string|array $argument
      * @param $options
+     *
+     * @return void
+     * @throws InvalidArgumentException if $argument isn't an array or Argument object.
      */
     public function add($argument, array $options = [])
     {
@@ -66,8 +69,8 @@ class Manager
             $argument = Argument::createFromArray($argument, $options);
         }
 
-        if (!($argument instanceof Argument)) {
-            throw new \Exception('Please provide an argument name or object.');
+        if (!$argument instanceof Argument) {
+            throw new InvalidArgumentException('Please provide an argument name or object.');
         }
 
         $this->arguments[$argument->name()] = $argument;
@@ -108,6 +111,17 @@ class Manager
     }
 
     /**
+     * Retrieve an argument's all values as an array.
+     *
+     * @param string $name
+     * @return string[]|int[]|float[]|bool[]
+     */
+    public function getArray($name)
+    {
+        return isset($this->arguments[$name]) ? $this->arguments[$name]->values() : [];
+    }
+
+    /**
      * Retrieve all arguments.
      *
      * @return Argument[]
@@ -118,17 +132,9 @@ class Manager
     }
 
     /**
-     * Determine if an argument has been defined on the command line.
-     *
-     * This can be useful for making sure an argument is present on the command
-     * line before parse()'ing them into argument objects.
-     *
-     * @param string $name
-     * @param array $argv
-     *
-     * @return bool
+     * @deprecated use provided() instead.
      */
-    public function defined($name, array $argv = null)
+    public function defined($name, ?array $argv = null)
     {
         // The argument isn't defined if it's not defined by the calling code.
         if (!$this->exists($name)) {
@@ -148,6 +154,22 @@ class Manager
     }
 
     /**
+     * Determine whether a value for an argument was provided on the command
+     * line, as opposed to falling back to its default value.
+     *
+     * Unlike defined(), this relies on the already parsed arguments rather than
+     * re-parsing $argv.
+     *
+     * @param string $name
+     *
+     * @return bool
+     */
+    public function provided(string $name): bool
+    {
+        return $this->exists($name) && $this->arguments[$name]->provided();
+    }
+
+    /**
      * Check if the defined argument matches the command argument.
      *
      * @param Argument $argument
@@ -157,13 +179,17 @@ class Manager
      */
     protected function isArgument($argument, $command_argument)
     {
-        $possibilities = [
-            $argument->prefix()     => "-{$argument->prefix()}",
-            $argument->longPrefix() => "--{$argument->longPrefix()}",
-        ];
+        $prefix = $argument->prefix();
+        $longPrefix = $argument->longPrefix();
 
-        foreach ($possibilities as $key => $search) {
-            if ($key && strpos($command_argument, $search) === 0) {
+        if ($prefix !== null && trim((string) $prefix) !== '') {
+            if (strpos($command_argument, "-{$prefix}") === 0) {
+                return true;
+            }
+        }
+
+        if ($longPrefix !== null && trim((string) $longPrefix) !== '') {
+            if (strpos($command_argument, "--{$longPrefix}") === 0) {
                 return true;
             }
         }
@@ -203,7 +229,7 @@ class Manager
      * @param CLImate $climate
      * @param array $argv
      */
-    public function usage(CLImate $climate, array $argv = null)
+    public function usage(CLImate $climate, ?array $argv = null)
     {
         $this->summary
                 ->setClimate($climate)
@@ -216,10 +242,9 @@ class Manager
     /**
      * Parse command line arguments into CLImate arguments.
      *
-     * @throws \Exception if required arguments aren't defined.
      * @param array $argv
      */
-    public function parse(array $argv = null)
+    public function parse(?array $argv = null)
     {
         $this->parser->setFilter($this->filter, $this->all());
 
@@ -234,5 +259,35 @@ class Manager
     public function trailing()
     {
         return $this->parser->trailing();
+    }
+
+    /**
+     * Get the trailing arguments as an array
+     *
+     * @return array|null
+     */
+    public function trailingArray()
+    {
+        return $this->parser->trailingArray();
+    }
+
+    /**
+     * Returns the list of unknown prefixed arguments and their suggestions.
+     *
+     * @return array The list of unknown prefixed arguments and their suggestions.
+     */
+    public function getUnknowPrefixedArgumentsAndSuggestions()
+    {
+        return $this->parser->getUnknowPrefixedArgumentsAndSuggestions();
+    }
+
+    /**
+     * Sets the minimum similarity percentage for finding suggestions.
+     *
+     * @param float $percentage The minimum similarity percentage to set.
+     */
+    public function setMinimumSimilarityPercentage(float $percentage)
+    {
+        $this->parser->setMinimumSimilarityPercentage($percentage);
     }
 }

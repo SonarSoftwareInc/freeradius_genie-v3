@@ -45,7 +45,7 @@ class Input extends InputAbstract
      */
     protected $default = '';
 
-    public function __construct($prompt, ReaderInterface $reader = null)
+    public function __construct($prompt, ?ReaderInterface $reader = null)
     {
         $this->prompt = $prompt;
         $this->reader = $reader ?: new Stdin();
@@ -174,9 +174,9 @@ class Input extends InputAbstract
             return '';
         }
 
-        $this->acceptable = array_map([$this, 'acceptableItemFormatted'], $this->acceptable);
+        $acceptable = array_map([$this, 'acceptableItemFormatted'], $this->acceptable);
 
-        return '[' . implode('/', $this->acceptable) . ']';
+        return '[' . implode('/', $acceptable) . ']';
     }
 
     /**
@@ -219,7 +219,7 @@ class Input extends InputAbstract
      */
     protected function levelPlayingField($var)
     {
-        $levelers = ['trim', 'strtolower'];
+        $levelers = ['trim', 'mb_strtolower'];
 
         foreach ($levelers as $leveler) {
             if (is_array($var)) {

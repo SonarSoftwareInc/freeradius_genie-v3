@@ -21,6 +21,9 @@ class CliPrompt
     public static function prompt()
     {
         $stdin = fopen('php://stdin', 'r');
+        if (false === $stdin) {
+            throw new \RuntimeException('Failed to open STDIN, could not prompt user for input.');
+        }
         $answer = self::trimAnswer(fgets($stdin, 4096));
         fclose($stdin);
 
@@ -34,7 +37,7 @@ class CliPrompt
      *                               will be done using the regular prompt() function, otherwise a
      *                               \RuntimeException is thrown.
      * @return string
-     * @throws RuntimeException on failure to prompt, unless $allowFallback is true
+     * @throws \RuntimeException on failure to prompt, unless $allowFallback is true
      */
     public static function hiddenPrompt($allowFallback = false)
     {
@@ -51,6 +54,12 @@ class CliPrompt
                 // to work around https://bugs.php.net/bug.php?id=64634
                 $source = fopen($exe, 'r');
                 $target = fopen($tmpExe, 'w+');
+                if (false === $source) {
+                    throw new \RuntimeException('Failed to open '.$exe.' for reading.');
+                }
+                if (false === $target) {
+                    throw new \RuntimeException('Failed to open '.$tmpExe.' for writing.');
+                }
                 stream_copy_to_stream($source, $target);
                 fclose($source);
                 fclose($target);
@@ -59,24 +68,27 @@ class CliPrompt
                 $exe = $tmpExe;
             }
 
-            $answer = self::trimAnswer(shell_exec($exe));
+            $output = shell_exec($exe);
 
             // clean up
             if (isset($tmpExe)) {
                 unlink($tmpExe);
             }
 
-            // output a newline to be on par with the regular prompt()
-            echo PHP_EOL;
+            if ($output !== null) {
+                // output a newline to be on par with the regular prompt()
+                echo PHP_EOL;
 
-            return $answer;
+                return self::trimAnswer($output);
+            }
         }
 
         if (file_exists('/usr/bin/env')) {
             // handle other OSs with bash/zsh/ksh/csh if available to hide the answer
             $test = "/usr/bin/env %s -c 'echo OK' 2> /dev/null";
             foreach (array('bash', 'zsh', 'ksh', 'csh', 'sh') as $sh) {
-                if ('OK' === rtrim(shell_exec(sprintf($test, $sh)))) {
+                $output = shell_exec(sprintf($test, $sh));
+                if (is_string($output) && 'OK' === rtrim($output)) {
                     $shell = $sh;
                     break;
                 }
@@ -85,12 +97,14 @@ class CliPrompt
             if (isset($shell)) {
                 $readCmd = ($shell === 'csh') ? 'set mypassword = $<' : 'read -r mypassword';
                 $command = sprintf("/usr/bin/env %s -c 'stty -echo; %s; stty echo; echo \$mypassword'", $shell, $readCmd);
-                $value = self::trimAnswer(shell_exec($command));
+                $output = shell_exec($command);
 
-                // output a newline to be on par with the regular prompt()
-                echo PHP_EOL;
+                if ($output !== null) {
+                    // output a newline to be on par with the regular prompt()
+                    echo PHP_EOL;
 
-                return $value;
+                    return self::trimAnswer($output);
+                }
             }
         }
 
@@ -102,8 +116,12 @@ class CliPrompt
         return self::prompt();
     }
 
+    /**
+     * @param string|bool $str
+     * @return string
+     */
     private static function trimAnswer($str)
     {
-        return preg_replace('{\r?\n$}D', '', $str);
+        return preg_replace('{\r?\n$}D', '', (string) $str) ?: '';
     }
 }
