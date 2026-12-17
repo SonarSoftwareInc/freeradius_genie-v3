@@ -215,28 +215,24 @@ class DatabaseSetup
             }
         }
 
-        $sth = $this->dbh->prepare("SELECT Host, User FROM mysql.user WHERE Host != 'localhost' AND Host != '127.0.0.1' AND User=?");
-        if ($sth->execute([$username]))
-        {
-            $result = $sth->fetch(PDO::FETCH_ASSOC);
-            $host = $result['Host'];
-
-            $sth = $this->dbh->prepare("DELETE FROM mysql.user WHERE Host=? AND User=?");
-            if ($sth->execute([$host, $username]))
-            {
-                $sth = $this->dbh->prepare("FLUSH PRIVILEGES");
-                $sth->execute();
-                $this->climate->info("User removed!");
-            }
-            else
-            {
-                $this->climate->shout("Failed to remove user!");
-            }
-            return;
-        }
-        else
+        $sth = $this->dbh->prepare("SELECT Host FROM mysql.user WHERE Host != 'localhost' AND Host != '127.0.0.1' AND Host != '::1' AND User=?");
+        $sth->execute([$username]);
+        $hosts = $sth->fetchAll(PDO::FETCH_COLUMN);
+        if (count($hosts) === 0)
         {
             $this->climate->shout("User not found, or is not a remote user. Check the username and try again.");
+            return;
         }
+
+        $sth = $this->dbh->prepare("DROP USER ?@?");
+        foreach ($hosts as $host)
+        {
+            if (!$sth->execute([$username, $host]))
+            {
+                $this->climate->shout("Failed to remove user!");
+                return;
+            }
+        }
+        $this->climate->info("User removed!");
     }
 }
