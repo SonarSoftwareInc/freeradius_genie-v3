@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
-# Runs inside the throwaway container as root (see run.sh). Never run this on a real server.
+# Runs inside the throwaway container as root (see run.sh). Never run this on a real server:
+# it overwrites .env and the FreeRADIUS config, and adds a RADIUS user with a published password.
 set -euo pipefail
+
+if [[ ! -f /etc/genie-e2e-container ]] || ! systemd-detect-virt --container --quiet; then
+    echo "Refusing to run: this is not the e2e test container. To run the tests, use tests/e2e/run.sh on a machine with Docker." >&2
+    exit 1
+fi
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 export DEBIAN_FRONTEND=noninteractive

@@ -17,6 +17,7 @@ ENV container=docker
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends systemd systemd-sysv expect iproute2 \
  && rm -f /usr/sbin/policy-rc.d \
+ && echo 'Throwaway genie e2e container: tests/e2e/scenario.sh may run here.' > /etc/genie-e2e-container \
  && rm -rf /var/lib/apt/lists/*
 STOPSIGNAL SIGRTMIN+3
 CMD ["/sbin/init"]
