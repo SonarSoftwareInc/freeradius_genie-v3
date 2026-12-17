@@ -1,0 +1,47 @@
+#!/usr/bin/expect -f
+# Drives `php genie` through a real pseudo-terminal, as a customer would.
+# Arguments are op/argument pairs:
+#   menu N      wait for a menu, move down N entries, press Enter
+#   expect RE   wait for output matching the regular expression RE
+#   type TEXT   type TEXT and press Enter
+#   eof -       wait for genie to exit, and exit with its status
+
+set timeout 180
+log_user 1
+
+spawn php genie
+
+expect_after {
+    timeout { puts "\nE2E: timed out waiting for genie"; exit 2 }
+    eof     { puts "\nE2E: genie exited unexpectedly"; exit 3 }
+}
+
+foreach {op arg} $argv {
+    switch -- $op {
+        menu {
+            expect -re {Please select an action to perform:}
+            # The menu redraws, then switches the terminal to raw mode; keys sent before that are mangled.
+            sleep 0.5
+            for {set i 0} {$i < $arg} {incr i} {
+                send -- "\033\[B"
+            }
+            send -- "\r"
+        }
+        expect {
+            expect -re $arg
+        }
+        type {
+            sleep 0.2
+            send -- "$arg\r"
+        }
+        eof {
+            expect eof {}
+            lassign [wait] pid spawnid oserr status
+            exit $status
+        }
+        default {
+            puts "\nE2E: unknown op $op"
+            exit 4
+        }
+    }
+}
